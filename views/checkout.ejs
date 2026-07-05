@@ -1,0 +1,408 @@
+<%- include('partials/header') %>
+
+<main class="container" style="padding-top: 40px; padding-bottom: 60px;">
+  
+  <div class="checkout-layout">
+    
+    <!-- Checkout Forms (Left Column) -->
+    <div style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-sm);">
+      
+      <!-- Progress Bar (Top Left) -->
+      <div class="checkout-steps-header" style="margin-bottom: 32px; display: flex; gap: 24px; align-items: center;">
+        <div class="step-indicator active" id="step-ind-1" style="font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; font-size: 15px;">
+          <span style="background: var(--bg-blue); width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; border: 2px solid var(--primary);">1</span> Indirizzo
+        </div>
+        <div style="flex:1; height:2px; background: var(--border-light);" id="line-1"></div>
+        <div class="step-indicator" id="step-ind-2" style="font-weight: 700; color: var(--text-gray); display: flex; align-items: center; gap: 8px; font-size: 15px;">
+          <span style="background: #f1f5f9; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; border: 2px solid var(--border-light);">2</span> Dati Cliente
+        </div>
+        <div style="flex:1; height:2px; background: var(--border-light);" id="line-2"></div>
+        <div class="step-indicator" id="step-ind-3" style="font-weight: 700; color: var(--text-gray); display: flex; align-items: center; gap: 8px; font-size: 15px;">
+          <span style="background: #f1f5f9; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; border: 2px solid var(--border-light);">3</span> Pagamento
+        </div>
+      </div>
+
+      <form id="checkout-form" method="POST" action="/checkout/submit">
+        
+        <!-- STEP 1: Address Selection -->
+        <div class="checkout-step" id="step-1">
+          <h2 style="font-weight: 800; font-size: 22px; margin-bottom: 24px; color: var(--text-dark);">Seleziona Indirizzo di Spedizione</h2>
+          
+          <div class="addresses-list" style="display:grid; gap:16px; margin-bottom: 24px;">
+            <% if (addresses && addresses.length > 0) { %>
+              <% addresses.forEach((addr, idx) => { %>
+                <label class="address-card" style="border: 2px solid <%= idx === 0 ? 'var(--primary)' : 'var(--border-light)' %>; padding: 20px; border-radius: var(--radius-md); cursor: pointer; display: block; transition: var(--transition); background: white;">
+                  <input type="radio" name="address_id" value="<%= addr.id %>" <%= idx === 0 ? 'checked' : '' %> style="margin-right: 12px;" onclick="selectAddress(this, <%= addr.id %>)">
+                  <strong><%= addr.title || 'Indirizzo' %></strong>
+                  <p style="color: var(--text-gray); font-size: 14px; margin-top: 4px;"><%= addr.full_address %></p>
+                </label>
+              <% }) %>
+            <% } %>
+
+            <!-- Add new address trigger -->
+            <div style="border: 2px dashed var(--border-light); padding: 20px; border-radius: var(--radius-md); text-align: center; cursor: pointer; transition: var(--transition); background: #fafafa;" onclick="toggleNewAddressForm()">
+              <i class="fa-solid fa-plus" style="color: var(--primary); font-size: 18px; margin-bottom: 6px;"></i>
+              <p style="font-weight: 700; font-size: 14px; color: var(--primary);">Aggiungi Nuovo Indirizzo</p>
+            </div>
+          </div>
+
+          <!-- New Address Form (Hidden by default) -->
+          <div id="new-address-form" style="display:none; border: 1px solid var(--border-light); padding: 24px; border-radius: var(--radius-md); margin-bottom: 24px; background-color: #f8fafc;">
+            <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 16px;">Nuovo Indirizzo</h3>
+            <div style="margin-bottom:16px;">
+              <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Titolo (es. Casa, Ufficio)</label>
+              <input type="text" id="new-addr-title" placeholder="Casa" style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px;">
+            </div>
+            <div style="margin-bottom:16px;">
+              <label style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">Indirizzo Completo</label>
+              <textarea id="new-addr-text" rows="3" placeholder="Via Roma 123, 00100 Roma (RM)" style="width:100%; padding:10px; border:1px solid var(--border-light); border-radius:6px; font-family:inherit;"></textarea>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <button type="button" class="slide-btn" onclick="saveNewAddress()" style="background:var(--primary); color:white; font-size:14px; border:none; padding:8px 16px;">Salva Indirizzo</button>
+              <button type="button" class="slide-btn" onclick="toggleNewAddressForm()" style="background:none; border:1px solid var(--border-light); color:var(--text-gray); font-size:14px; padding:8px 16px;">Annulla</button>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; margin-top: 32px;">
+            <button type="button" class="slide-btn" onclick="nextStep(2)" style="background: var(--primary); color: white; border: none; padding: 12px 32px;">Avanti <i class="fa-solid fa-arrow-right"></i></button>
+          </div>
+        </div>
+
+        <!-- STEP 2: Customer Details -->
+        <div class="checkout-step" id="step-2" style="display: none;">
+          <h2 style="font-weight: 800; font-size: 22px; margin-bottom: 24px; color: var(--text-dark);">Dati di Contatto</h2>
+
+          <div style="display: grid; gap: 20px;">
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px;">Nome e Cognome *</label>
+              <input type="text" name="full_name" required value="<%= user ? user.full_name : '' %>" style="width:100%; padding:12px; border:1px solid var(--border-light); border-radius:var(--radius-sm);">
+            </div>
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px;">Numero di Telefono *</label>
+              <input type="tel" name="phone" required value="<%= user ? user.phone : '' %>" style="width:100%; padding:12px; border:1px solid var(--border-light); border-radius:var(--radius-sm);">
+            </div>
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px;">Telefono Secondario (Opzionale)</label>
+              <input type="tel" name="alt_phone" value="<%= user ? user.alt_phone : '' %>" style="width:100%; padding:12px; border:1px solid var(--border-light); border-radius:var(--radius-sm);">
+            </div>
+            <div>
+              <label style="display:block; font-size:14px; font-weight:700; margin-bottom:6px;">Email *</label>
+              <input type="email" name="email" required value="<%= user ? user.email : '' %>" style="width:100%; padding:12px; border:1px solid var(--border-light); border-radius:var(--radius-sm);">
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; margin-top: 40px;">
+            <button type="button" class="slide-btn" onclick="prevStep(1)" style="background: none; border: 1px solid var(--border-light); color: var(--text-dark); padding: 12px 24px;"><i class="fa-solid fa-arrow-left"></i> Indietro</button>
+            <button type="button" class="slide-btn" onclick="nextStep(3)" style="background: var(--primary); color: white; border: none; padding: 12px 32px;">Avanti <i class="fa-solid fa-arrow-right"></i></button>
+          </div>
+        </div>
+
+        <!-- STEP 3: Payment Options -->
+        <div class="checkout-step" id="step-3" style="display: none;">
+          <h2 style="font-weight: 800; font-size: 22px; margin-bottom: 24px; color: var(--text-dark);">Metodo di Pagamento</h2>
+
+          <div style="display: grid; gap: 16px; margin-bottom: 32px;">
+            <!-- PayPal option -->
+            <label class="payment-card" style="border: 2px solid var(--primary); padding: 20px; border-radius: var(--radius-md); cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: var(--transition); background: white;">
+              <div style="display:flex; align-items:center; gap:16px;">
+                <input type="radio" name="payment_method" value="paypal" checked style="margin-right: 8px;">
+                <div>
+                  <strong>PayPal</strong>
+                  <p style="color: var(--text-gray); font-size: 13px; margin-top: 2px;">Paga in modo sicuro con il tuo conto PayPal</p>
+                </div>
+              </div>
+              <i class="fa-brands fa-paypal" style="font-size: 32px; color: #003087;"></i>
+            </label>
+
+            <!-- Card via PayPal option -->
+            <label class="payment-card" style="border: 2px solid var(--border-light); padding: 20px; border-radius: var(--radius-md); cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: var(--transition); background: white;">
+              <div style="display:flex; align-items:center; gap:16px;">
+                <input type="radio" name="payment_method" value="card" style="margin-right: 8px;">
+                <div>
+                  <strong>Carta di Credito / Debito</strong>
+                  <p style="color: var(--text-gray); font-size: 13px; margin-top: 2px;">Paga tramite carta di credito elaborata da PayPal</p>
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; font-size: 24px; color: var(--text-gray);">
+                <i class="fa-brands fa-cc-visa"></i>
+                <i class="fa-brands fa-cc-mastercard"></i>
+                <i class="fa-brands fa-cc-amex"></i>
+              </div>
+            </label>
+          </div>
+
+          <!-- Hidden Cart Data Inputs -->
+          <input type="hidden" name="cart_data" id="cart-data-input">
+          <input type="hidden" name="coupon_code" id="applied-coupon-input">
+
+          <div style="display: flex; justify-content: space-between; margin-top: 40px;">
+            <button type="button" class="slide-btn" onclick="prevStep(2)" style="background: none; border: 1px solid var(--border-light); color: var(--text-dark); padding: 12px 24px;"><i class="fa-solid fa-arrow-left"></i> Indietro</button>
+            <button type="submit" class="slide-btn" style="background: var(--primary); color: white; border: none; padding: 16px 40px; font-weight: 800; font-size: 16px; display:flex; align-items:center; gap:8px;">
+              Paga Ora <i class="fa-solid fa-lock"></i>
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+    <!-- Order Summary (Right Column) -->
+    <div style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 32px; box-shadow: var(--shadow-sm);">
+      <h2 style="font-weight: 800; font-size: 18px; margin-bottom: 24px; color: var(--text-dark); border-bottom: 1px solid var(--border-light); padding-bottom: 12px;">Riepilogo Ordine</h2>
+      
+      <div id="checkout-summary-items" style="display:grid; gap:16px; margin-bottom: 24px;">
+        <!-- Filled by JS -->
+      </div>
+
+      <!-- Coupon Section -->
+      <div style="border-top:1px solid var(--border-light); border-bottom:1px solid var(--border-light); padding: 20px 0; margin-bottom: 24px;">
+        <label style="display:block; font-size:13px; font-weight:700; margin-bottom:8px; color:var(--text-gray);">Codice Promo / Coupon</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="coupon-code-input" placeholder="Es. TSHIRT10" style="flex:1; padding:10px; border:1px solid var(--border-light); border-radius:var(--radius-sm); font-size:14px; text-transform:uppercase;">
+          <button type="button" onclick="applyCoupon()" class="slide-btn" style="background:var(--primary); color:white; border:none; padding:10px 16px; font-size:14px;">Applica</button>
+        </div>
+        <p id="coupon-status" style="font-size:12px; margin-top:8px; font-weight:600;"></p>
+      </div>
+
+      <div style="display:grid; gap:12px; font-size: 14px;">
+        <div style="display:flex; justify-content:space-between; color:var(--text-gray);">
+          <span>Subtotale</span>
+          <span id="summary-subtotal">€0.00</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; color:var(--text-gray); display:none;" id="summary-discount-row">
+          <span>Sconto Coupon</span>
+          <span id="summary-discount" style="color:#22c55e;">-€0.00</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; color:var(--text-gray);">
+          <span>Spedizione</span>
+          <span>Gratis</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-weight: 800; font-size: 18px; margin-top: 12px; border-top: 1px solid var(--border-light); padding-top: 12px; color: var(--text-dark);">
+          <span>Totale</span>
+          <span id="summary-total">€0.00</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+  let checkoutCart = [];
+  let appliedDiscount = 0;
+  let appliedCoupon = null;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    checkoutCart = JSON.parse(localStorage.getItem('topstore_cart')) || [];
+    if (checkoutCart.length === 0) {
+      window.location.href = '/';
+      return;
+    }
+    
+    // Set hidden input values
+    document.getElementById('cart-data-input').value = JSON.stringify(checkoutCart);
+
+    renderCheckoutSummary();
+  });
+
+  function renderCheckoutSummary() {
+    const container = document.getElementById('checkout-summary-items');
+    if (!container) return;
+
+    container.innerHTML = '';
+    let subtotal = 0;
+
+    checkoutCart.forEach(item => {
+      subtotal += item.price * item.quantity;
+      const meta = [item.size ? `Taglia: ${item.size}` : '', item.color ? `Colore: ${item.color}` : ''].filter(Boolean).join(', ');
+
+      const el = document.createElement('div');
+      el.style.cssText = 'display:flex; gap:12px; font-size:14px;';
+      el.innerHTML = `
+        <div style="width:48px; height:48px; border:1px solid var(--border-light); border-radius:6px; padding:4px; background:white; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <img src="${item.image}" alt="${item.name}" style="max-width:100%; max-height:100%; object-fit:contain;">
+        </div>
+        <div style="flex:1; overflow:hidden;">
+          <div style="font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
+          <div style="font-size:12px; color:var(--text-gray);">${meta} | Qtà: ${item.quantity}</div>
+        </div>
+        <div style="font-weight:700; flex-shrink:0;">€${(item.price * item.quantity).toFixed(2)}</div>
+      `;
+      container.appendChild(el);
+    });
+
+    document.getElementById('summary-subtotal').textContent = `€${subtotal.toFixed(2)}`;
+    
+    // Apply discount
+    let total = subtotal - appliedDiscount;
+    if (total < 0) total = 0;
+
+    if (appliedDiscount > 0) {
+      document.getElementById('summary-discount-row').style.display = 'flex';
+      document.getElementById('summary-discount').textContent = `-€${appliedDiscount.toFixed(2)}`;
+    } else {
+      document.getElementById('summary-discount-row').style.display = 'none';
+    }
+
+    document.getElementById('summary-total').textContent = `€${total.toFixed(2)}`;
+  }
+
+  // Address selectors
+  function selectAddress(radio, id) {
+    document.querySelectorAll('.address-card').forEach(card => {
+      card.style.borderColor = 'var(--border-light)';
+    });
+    radio.parentElement.style.borderColor = 'var(--primary)';
+  }
+
+  function toggleNewAddressForm() {
+    const form = document.getElementById('new-address-form');
+    form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  }
+
+  async function saveNewAddress() {
+    const title = document.getElementById('new-addr-title').value.trim();
+    const address = document.getElementById('new-addr-text').value.trim();
+    if (!title || !address) {
+      alert('Inserisci titolo e indirizzo completo.');
+      return;
+    }
+
+    try {
+      const response = await fetch('/addresses/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, full_address: address, is_manual: true })
+      });
+      if (response.ok) {
+        // reload address list from server by reloading page or dynamic update
+        window.location.reload();
+      } else {
+        alert('Errore durante il salvataggio dell\'indirizzo.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Errore di rete.');
+    }
+  }
+
+  // Step switching
+  function nextStep(stepNum) {
+    if (stepNum === 2) {
+      // Check if address is selected or if we have addresses
+      const addressInput = document.querySelector('input[name="address_id"]:checked');
+      if (!addressInput) {
+        alert('Seleziona o aggiungi un indirizzo di spedizione prima di procedere.');
+        return;
+      }
+    }
+    if (stepNum === 3) {
+      // Validate customer details form
+      const name = document.querySelector('input[name="full_name"]').value.trim();
+      const phone = document.querySelector('input[name="phone"]').value.trim();
+      const email = document.querySelector('input[name="email"]').value.trim();
+      
+      if (!name || !phone || !email) {
+        alert('Compila tutti i campi obbligatori.');
+        return;
+      }
+    }
+
+    // Hide all steps
+    document.querySelectorAll('.checkout-step').forEach(step => step.style.display = 'none');
+    // Show current step
+    document.getElementById(`step-${stepNum}`).style.display = 'block';
+
+    // Update active indicators
+    document.querySelectorAll('.step-indicator').forEach((ind, idx) => {
+      const bullet = ind.querySelector('span');
+      if (idx + 1 < stepNum) {
+        // completed step
+        ind.style.color = 'var(--primary)';
+        ind.style.fontWeight = '700';
+        bullet.style.background = 'var(--primary)';
+        bullet.style.color = 'white';
+        bullet.style.borderColor = 'var(--primary)';
+        bullet.innerHTML = '<i class="fa-solid fa-check"></i>';
+      } else if (idx + 1 === stepNum) {
+        // active step
+        ind.style.color = 'var(--primary)';
+        ind.style.fontWeight = '800';
+        bullet.style.background = 'var(--bg-blue)';
+        bullet.style.color = 'var(--primary)';
+        bullet.style.borderColor = 'var(--primary)';
+        bullet.textContent = stepNum;
+      } else {
+        // future step
+        ind.style.color = 'var(--text-gray)';
+        ind.style.fontWeight = '700';
+        bullet.style.background = '#f1f5f9';
+        bullet.style.color = 'var(--text-gray)';
+        bullet.style.borderColor = 'var(--border-light)';
+        bullet.textContent = idx + 1;
+      }
+    });
+  }
+
+  function prevStep(stepNum) {
+    nextStep(stepNum);
+  }
+
+  // Coupon application logic
+  async function applyCoupon() {
+    const code = document.getElementById('coupon-code-input').value.trim();
+    const statusText = document.getElementById('coupon-status');
+    
+    if (!code) return;
+
+    try {
+      // Calculate current subtotal
+      let subtotal = checkoutCart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+
+      const response = await fetch('/coupons/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal, cart: checkoutCart })
+      });
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        appliedDiscount = parseFloat(data.discount_amount);
+        appliedCoupon = code;
+        document.getElementById('applied-coupon-input').value = code;
+
+        statusText.style.color = '#22c55e';
+        statusText.textContent = `Coupon applicato! Sconto di €${appliedDiscount.toFixed(2)}`;
+        renderCheckoutSummary();
+      } else {
+        appliedDiscount = 0;
+        appliedCoupon = null;
+        document.getElementById('applied-coupon-input').value = '';
+
+        statusText.style.color = '#ef4444';
+        statusText.textContent = data.message || 'Coupon non valido.';
+        renderCheckoutSummary();
+      }
+    } catch (err) {
+      console.error(err);
+      statusText.style.color = '#ef4444';
+      statusText.textContent = 'Errore durante la verifica del coupon.';
+    }
+  }
+
+  // Payment Selection UI updates
+  const paymentCards = document.querySelectorAll('.payment-card');
+  paymentCards.forEach(card => {
+    card.addEventListener('click', () => {
+      paymentCards.forEach(c => {
+        c.style.borderColor = 'var(--border-light)';
+        c.querySelector('input[type="radio"]').checked = false;
+      });
+      card.style.borderColor = 'var(--primary)';
+      card.querySelector('input[type="radio"]').checked = true;
+    });
+  });
+</script>
+
+<%- include('partials/footer') %>

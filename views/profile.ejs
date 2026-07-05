@@ -1,0 +1,188 @@
+<%- include('partials/header') %>
+
+<main class="container" style="padding-top: 40px; padding-bottom: 60px;">
+  
+  <div class="profile-layout">
+    
+    <!-- User Info Card (Left Column) -->
+    <div style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-sm); text-align:center;">
+      <div style="width: 80px; height: 80px; background-color: var(--bg-blue); color: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 32px; border: 2px solid var(--border-light);">
+        <i class="fa-solid fa-user-gear"></i>
+      </div>
+      <h2 style="font-size: 20px; font-weight: 800; color: var(--text-dark);"><%= user.full_name %></h2>
+      <p style="color: var(--text-gray); font-size: 13px; margin-top: 4px; margin-bottom: 16px;"><%= user.email %></p>
+      
+      <div style="background:#fafafa; border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md); text-align:left; font-size:13px; margin-bottom:24px;">
+        <p style="margin-bottom:8px;"><strong>Codice Seriale:</strong><br><span style="font-family:monospace; font-size:12px; color:var(--text-gray);"><%= user.serial_number %></span></p>
+        <p style="margin-bottom:8px;"><strong>Telefono:</strong> <%= user.phone %></p>
+        <% if (user.alt_phone) { %>
+          <p style="margin-bottom:8px;"><strong>Alt. Telefono:</strong> <%= user.alt_phone %></p>
+        <% } %>
+        <p><strong>Iscritto il:</strong> <%= new Date(user.created_at).toLocaleDateString('it-IT') %></p>
+      </div>
+
+      <a href="/logout" class="slide-btn" style="background:#fef2f2; color:#ef4444; border:1px solid #fee2e2; width:100%; display:block; padding:10px;">
+        <i class="fa-solid fa-arrow-right-from-bracket"></i> Disconnetti
+      </a>
+    </div>
+
+    <!-- Details/Addresses & Order History (Right Column) -->
+    <div style="display:grid; gap:32px;">
+      
+      <!-- Addresses Tab -->
+      <div id="addresses" style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-sm);">
+        <h2 style="font-size: 18px; font-weight: 800; color: var(--text-dark); margin-bottom: 24px; border-bottom: 1px solid var(--border-light); padding-bottom: 12px;"><i class="fa-solid fa-map-location-dot" style="color:var(--primary); margin-right:8px;"></i> Indirizzi Salvati</h2>
+        
+        <div style="display:grid; gap:16px; margin-bottom:24px;">
+          <% if (addresses && addresses.length > 0) { %>
+            <% addresses.forEach(addr => { %>
+              <div style="border: 1px solid var(--border-light); padding: 16px; border-radius: var(--radius-md); display:flex; justify-content:space-between; align-items:center; background:white;">
+                <div>
+                  <strong style="font-size:15px; color:var(--text-dark);"><%= addr.title %></strong>
+                  <p style="font-size:13px; color:var(--text-gray); margin-top:4px;"><%= addr.full_address %></p>
+                </div>
+                <form action="/addresses/delete/<%= addr.id %>" method="POST" onsubmit="return confirm('Vuoi cancellare questo indirizzo?')">
+                  <button type="submit" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:16px;" title="Elimina"><i class="fa-solid fa-trash-can"></i></button>
+                </form>
+              </div>
+            <% }) %>
+          <% } else { %>
+            <p style="color:var(--text-gray); font-size:14px; text-align:center; padding:20px;">Nessun indirizzo salvato.</p>
+          <% } %>
+        </div>
+
+        <!-- Add Address Panel -->
+        <div style="border: 1px solid var(--border-light); padding:24px; border-radius:var(--radius-md); background:#f8fafc;">
+          <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 16px;">Aggiungi Nuovo Indirizzo</h3>
+          
+          <!-- Auto location detect or Manual toggle -->
+          <div style="display:flex; gap:12px; margin-bottom:20px;">
+            <button type="button" id="detect-loc-btn" onclick="detectLocation()" class="slide-btn" style="flex:1; background:var(--primary); color:white; border:none; font-size:13px; padding:10px; display:flex; align-items:center; justify-content:center; gap:8px;">
+              <i class="fa-solid fa-location-crosshairs"></i> Rileva Posizione
+            </button>
+            <button type="button" onclick="toggleAddressManual()" class="slide-btn" style="flex:1; background:white; color:var(--text-dark); border:1px solid var(--border-light); font-size:13px; padding:10px;">
+              Inserisci Manualmente
+            </button>
+          </div>
+
+          <form action="/addresses/add" method="POST" id="address-form" style="display:none; grid-template-columns:1fr; gap:16px;">
+            <input type="hidden" name="is_manual" id="address-is-manual" value="true">
+            <input type="hidden" name="location_data" id="address-location-data" value="">
+            
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; margin-bottom:6px;">Titolo (es. Casa, Lavoro)</label>
+              <input type="text" name="title" required placeholder="Casa" style="width:100%; padding:8px; border:1px solid var(--border-light); border-radius:6px; font-size:14px;">
+            </div>
+            <div>
+              <label style="display:block; font-size:12px; font-weight:700; margin-bottom:6px;">Indirizzo Completo</label>
+              <textarea name="full_address" id="address-full-text" rows="3" required placeholder="Via Roma 12, 00100 Roma (RM)" style="width:100%; padding:8px; border:1px solid var(--border-light); border-radius:6px; font-size:14px; font-family:inherit;"></textarea>
+            </div>
+            <button type="submit" class="slide-btn" style="background:var(--primary); color:white; border:none; padding:10px; font-size:14px;">Salva Indirizzo</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Order History -->
+      <div style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-sm);">
+        <h2 style="font-size: 18px; font-weight: 800; color: var(--text-dark); margin-bottom: 24px; border-bottom: 1px solid var(--border-light); padding-bottom: 12px;"><i class="fa-solid fa-clock-rotate-left" style="color:var(--primary); margin-right:8px;"></i> Storico Ordini</h2>
+        
+        <div style="display:grid; gap:16px;">
+          <% if (orders && orders.length > 0) { %>
+            <% orders.forEach(ord => { %>
+              <div style="border: 1px solid var(--border-light); padding: 20px; border-radius: var(--radius-md); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+                <div>
+                  <strong style="font-size:15px; color:var(--text-dark);">Ordine: <%= ord.order_number %></strong>
+                  <p style="font-size:12px; color:var(--text-gray); margin-top:4px;">Effettuato il: <%= new Date(ord.created_at).toLocaleDateString('it-IT') %></p>
+                  
+                  <!-- Badges for statuses -->
+                  <% 
+                    let statusLabel = 'In Elaborazione';
+                    let badgeColor = '#38bdf8'; 
+                    if (ord.status === 'received') { statusLabel = 'Ricevuto'; badgeColor = '#0ea5e9'; }
+                    if (ord.status === 'shipping') { statusLabel = 'In Spedizione'; badgeColor = '#eab308'; }
+                    if (ord.status === 'delivered') { statusLabel = 'Consegnato'; badgeColor = '#22c55e'; }
+                    if (ord.status === 'cancelled') { statusLabel = 'Annullato'; badgeColor = '#ef4444'; }
+                  %>
+                  <span style="display:inline-block; font-size:11px; font-weight:700; color:white; background:<%= badgeColor %>; padding:3px 8px; border-radius:10px; margin-top:8px;"><%= statusLabel %></span>
+                </div>
+                <div style="text-align:right;">
+                  <span style="font-weight:800; display:block; margin-bottom:8px;">€<%= parseFloat(ord.final_amount).toFixed(2) %></span>
+                  <a href="/track?order=<%= ord.order_number %>" class="slide-btn" style="padding:6px 12px; font-size:12px; border:1px solid var(--primary); color:var(--primary); background:white;">
+                    Dettagli
+                  </a>
+                </div>
+              </div>
+            <% }) %>
+          <% } else { %>
+            <p style="color:var(--text-gray); font-size:14px; text-align:center; padding:20px;">Non hai ancora effettuato ordini.</p>
+          <% } %>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+  function toggleAddressManual() {
+    const form = document.getElementById('address-form');
+    form.style.display = 'grid';
+    document.getElementById('address-is-manual').value = 'true';
+  }
+
+  // Detect location automatically using Geolocation API
+  function detectLocation() {
+    const detectBtn = document.getElementById('detect-loc-btn');
+    const form = document.getElementById('address-form');
+    const fullText = document.getElementById('address-full-text');
+    const locData = document.getElementById('address-location-data');
+    const isManual = document.getElementById('address-is-manual');
+
+    if (!navigator.geolocation) {
+      alert('La geolocalizzazione non è supportata dal tuo browser.');
+      return;
+    }
+
+    detectBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Rilevamento in corso...';
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        
+        locData.value = JSON.stringify({ lat, lng });
+        isManual.value = 'false';
+
+        // We can do reverse geocoding via free OpenStreetMap Nominatim API
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`);
+          if (res.ok) {
+            const data = await res.json();
+            fullText.value = data.display_name || `Coordinate: ${lat}, ${lng}`;
+          } else {
+            fullText.value = `Posizione Rilevata (Lat: ${lat}, Lng: ${lng})`;
+          }
+        } catch (err) {
+          fullText.value = `Posizione Rilevata (Lat: ${lat}, Lng: ${lng})`;
+        }
+        
+        form.style.display = 'grid';
+        detectBtn.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#22c55e;"></i> Rilevato!';
+        setTimeout(() => {
+          detectBtn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Rileva Posizione';
+        }, 2000);
+      },
+      (error) => {
+        console.error(error);
+        alert('Impossibile rilevare la posizione automaticamente. Inserisci l\'indirizzo manualmente.');
+        detectBtn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Rileva Posizione';
+        toggleAddressManual();
+      },
+      { enableHighAccuracy: true, timeout: 5000 }
+    );
+  }
+</script>
+
+<%- include('partials/footer') %>

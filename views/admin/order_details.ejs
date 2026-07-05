@@ -1,0 +1,55 @@
+<button onclick="closeOrderDetailsModal()" style="position:absolute; top:20px; right:20px; background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-gray);"><i class="fa-solid fa-xmark"></i></button>
+
+<h2 style="font-size:20px; font-weight:800; margin-bottom:24px; color:var(--text-dark); display:flex; align-items:center; gap:8px;">
+  <i class="fa-solid fa-receipt" style="color:var(--primary);"></i> Dettagli Ordine <%= order.order_number %>
+</h2>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:24px;">
+  <div style="background:#f8fafc; padding:16px; border-radius:8px;">
+    <strong>Dati Spedizione:</strong>
+    <p style="font-size:13px; line-height:1.6; color:var(--text-gray); margin-top:8px;">
+      Nome: <%= order.full_name %><br>
+      Indirizzo: <%= order.full_address %><br>
+      Telefono: <%= order.phone %><br>
+      Email: <%= order.email %>
+    </p>
+  </div>
+  
+  <div style="background:#f8fafc; padding:16px; border-radius:8px;">
+    <strong>Dati Pagamento:</strong>
+    <p style="font-size:13px; line-height:1.6; color:var(--text-gray); margin-top:8px;">
+      Metodo: <%= order.payment_method.toUpperCase() %><br>
+      Stato: <span style="font-weight:700; color:<%= order.payment_status === 'paid' ? '#16a34a' : '#b91c1c' %>;"><%= order.payment_status === 'paid' ? 'Pagato' : 'In Attesa' %></span><br>
+      Transazione ID: <code style="font-size:11px;"><%= order.paypal_order_id || 'N/D' %></code><br>
+      Data: <%= new Date(order.created_at).toLocaleString('it-IT') %>
+    </p>
+  </div>
+</div>
+
+<h3 style="font-size:15px; font-weight:700; margin-bottom:12px; border-bottom:1px solid var(--border-light); padding-bottom:6px;">Articoli Ordinati</h3>
+<div style="display:grid; gap:12px; margin-bottom:24px; max-height:200px; overflow-y:auto; padding-right:6px;">
+  <% items.forEach(item => { %>
+    <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid var(--border-light); padding:10px; border-radius:6px;">
+      <div style="display:flex; gap:12px; align-items:center;">
+        <img src="<%= item.image %>" alt="" style="width:40px; height:40px; object-fit:contain; background:white; border-radius:4px; border:1px solid var(--border-light);">
+        <div>
+          <span style="font-weight:700; font-size:13px;"><%= item.name %></span>
+          <p style="font-size:11px; color:var(--text-gray);">Taglia: <%= item.size || 'N/D' %> | Colore: <%= item.color || 'N/D' %> | Qtà: <%= item.quantity %></p>
+        </div>
+      </div>
+      <strong style="font-size:14px;">€<%= (parseFloat(item.price) * item.quantity).toFixed(2) %></strong>
+    </div>
+  <% }) %>
+</div>
+
+<div style="display:grid; gap:8px; font-size:13px; text-align:right; border-top:1px solid var(--border-light); padding-top:16px;">
+  <p style="color:var(--text-gray);">Subtotale: <strong>€<%= parseFloat(order.total_amount).toFixed(2) %></strong></p>
+  <% if (order.discount_amount > 0) { %>
+    <p style="color:#22c55e;">Sconto Coupon: <strong>-€<%= parseFloat(order.discount_amount).toFixed(2) %></strong></p>
+  <% } %>
+  <p style="font-size:16px; color:var(--text-dark); font-weight:800;">Totale Pagato: €<%= parseFloat(order.final_amount).toFixed(2) %></p>
+</div>
+
+<div style="display:flex; gap:12px; margin-top:24px;">
+  <button onclick="closeOrderDetailsModal()" class="slide-btn" style="flex:1; background:var(--primary); color:white; border:none; padding:10px;">Chiudi</button>
+</div>

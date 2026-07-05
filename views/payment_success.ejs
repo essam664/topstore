@@ -1,0 +1,41 @@
+<%- include('partials/header') %>
+
+<main class="container" style="padding: 80px 24px; text-align: center;">
+  
+  <div style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 48px; max-width: 600px; margin: 0 auto; box-shadow: var(--shadow-lg);">
+    
+    <!-- Animated success icon -->
+    <div style="width: 80px; height: 80px; background-color: #f0fdf4; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; border: 2px solid #22c55e;">
+      <i class="fa-solid fa-circle-check" style="font-size: 40px; color: #22c55e;"></i>
+    </div>
+
+    <h1 style="font-size: 28px; font-weight: 800; color: var(--text-dark); margin-bottom: 12px;">Pagamento Completato con Successo!</h1>
+    
+    <p style="color: var(--text-gray); font-size: 16px; line-height: 1.6; margin-bottom: 24px;">
+      Grazie per il tuo acquisto! Il tuo ordine <strong>#<%= orderNumber %></strong> è stato registrato ed è ora in fase di elaborazione.
+    </p>
+
+    <!-- Tracking redirection -->
+    <p style="color: var(--text-gray); font-size: 14px; margin-bottom: 32px;">
+      Riceverai a breve un'e-mail di conferma. Puoi monitorare lo stato della spedizione in tempo reale.
+    </p>
+
+    <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+      <a href="/track?order=<%= orderNumber %>" class="slide-btn" style="background: var(--primary); color: white; border: none; padding: 12px 32px; display: inline-flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-truck"></i> Traccia il tuo Ordine
+      </a>
+      <a href="/" class="slide-btn" style="background: var(--white); color: var(--text-dark); border: 1px solid var(--border-light); padding: 12px 32px; display: inline-flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-cart-shopping"></i> Acquista Altro
+      </a>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+  // Clear cart on successful purchase
+  localStorage.removeItem('topstore_cart');
+</script>
+
+<%- include('partials/footer') %>

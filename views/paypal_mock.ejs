@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PayPal Checkout</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f5f7fa;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #2c2e2f;
+    }
+    .paypal-container {
+      width: 100%;
+      max-width: 460px;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      overflow: hidden;
+      border: 1px solid #e5e5e5;
+    }
+    .paypal-header {
+      background-color: #003087;
+      padding: 24px;
+      text-align: center;
+      color: white;
+    }
+    .paypal-logo {
+      font-size: 24px;
+      font-weight: 800;
+      font-style: italic;
+      color: #0079c1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .paypal-logo span {
+      color: #003087;
+      background: white;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-style: normal;
+    }
+    .order-summary {
+      padding: 20px 24px;
+      background-color: #faf8f6;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .payment-body {
+      padding: 32px 24px;
+    }
+    .form-group {
+      margin-bottom: 20px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #6c757d;
+    }
+    .form-control {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd2d6;
+      border-radius: 4px;
+      font-size: 15px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    .form-control:focus {
+      border-color: #0079c1;
+      box-shadow: 0 0 0 3px rgba(0, 121, 193, 0.15);
+    }
+    .btn-paypal {
+      width: 100%;
+      background-color: #ffc439;
+      color: #003087;
+      padding: 14px;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 15px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-paypal:hover {
+      background-color: #f2ba36;
+    }
+    .footer {
+      padding: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: #8c8c8c;
+      border-top: 1px solid #eee;
+      background-color: #fcfcfc;
+    }
+    /* Spinner animation */
+    .spinner {
+      display: none;
+      width: 24px;
+      height: 24px;
+      border: 3px solid rgba(0, 48, 135, 0.3);
+      border-radius: 50%;
+      border-top-color: #003087;
+      animation: spin 1s ease-in-out infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="paypal-container">
+    <div class="paypal-header">
+      <div class="paypal-logo">
+        <i class="fa-brands fa-paypal" style="color:#0079c1;"></i> <span>PayPal</span>
+      </div>
+    </div>
+    
+    <div class="order-summary">
+      <div>
+        <span style="font-size:14px; color:#6c757d;">Ordine: <%= order.order_number %></span>
+      </div>
+      <div>
+        <strong style="font-size: 18px;">€<%= parseFloat(order.final_amount).toFixed(2) %> EUR</strong>
+      </div>
+    </div>
+
+    <div class="payment-body">
+      <h2 style="font-size:20px; font-weight:600; margin-bottom:24px; text-align:center; color:#003087;">Paga con PayPal</h2>
+      
+      <form id="paypal-form" action="/payment/paypal/complete" method="POST">
+        <input type="hidden" name="order_number" value="<%= order.order_number %>">
+        <input type="hidden" name="payment_method" value="<%= paymentMethod %>">
+        
+        <% if (paymentMethod === 'paypal') { %>
+          <!-- PayPal Login Mock -->
+          <div class="form-group">
+            <label>Indirizzo Email PayPal</label>
+            <input type="email" class="form-control" placeholder="nome@esempio.com" required value="guest_sandbox@net-shopping.com">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" class="form-control" placeholder="••••••••" required value="sandbox_pwd_123">
+          </div>
+        <% } else { %>
+          <!-- Card Details Mock -->
+          <div class="form-group">
+            <label>Nome sulla Carta</label>
+            <input type="text" class="form-control" placeholder="Mario Rossi" required>
+          </div>
+          <div class="form-group">
+            <label>Numero di Carta</label>
+            <input type="text" class="form-control" placeholder="4000 1234 5678 9010" required maxlength="19">
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:20px;">
+            <div class="form-group">
+              <label>Scadenza (MM/AA)</label>
+              <input type="text" class="form-control" placeholder="12/29" required maxlength="5">
+            </div>
+            <div class="form-group">
+              <label>CVV / CVC</label>
+              <input type="password" class="form-control" placeholder="123" required maxlength="3">
+            </div>
+          </div>
+        <% } %>
+
+        <button type="submit" id="submit-btn" class="btn-paypal">
+          <span>Paga Ora €<%= parseFloat(order.final_amount).toFixed(2) %></span>
+          <div class="spinner" id="btn-spinner"></div>
+        </button>
+      </form>
+    </div>
+
+    <div class="footer">
+      <i class="fa-solid fa-lock"></i> Connessione cifrata sicura SSL
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('paypal-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const spinner = document.getElementById('btn-spinner');
+    const btnText = submitBtn.querySelector('span');
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      // Disable button, show spinner
+      submitBtn.disabled = true;
+      btnText.textContent = 'Elaborazione in corso...';
+      spinner.style.display = 'block';
+
+      // Simulate network request delays
+      setTimeout(() => {
+        form.submit();
+      }, 2000);
+    });
+  </script>
+
+</body>
+</html>

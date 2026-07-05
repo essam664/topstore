@@ -1,0 +1,79 @@
+<button onclick="closeUserModal()" style="position:absolute; top:20px; right:20px; background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-gray);"><i class="fa-solid fa-xmark"></i></button>
+
+<h2 style="font-size:20px; font-weight:800; margin-bottom:24px; color:var(--text-dark); display:flex; align-items:center; gap:8px;">
+  <i class="fa-solid fa-user" style="color:var(--primary);"></i> Scheda Utente & Log
+</h2>
+
+<div style="display:grid; grid-template-columns:1.2fr 1fr; gap:24px; margin-bottom:24px; align-items:start;">
+  
+  <!-- Left Side: User Info & Actions -->
+  <div>
+    <div style="background:#f8fafc; padding:20px; border-radius:8px; margin-bottom:20px;">
+      <p style="margin-bottom:8px;"><strong>Nome:</strong> <%= targetUser.full_name %></p>
+      <p style="margin-bottom:8px;"><strong>Email:</strong> <%= targetUser.email %></p>
+      <p style="margin-bottom:8px;"><strong>Telefono:</strong> <%= targetUser.phone || 'N/D' %></p>
+      <p style="margin-bottom:8px;"><strong>Data Registrazione:</strong> <%= new Date(targetUser.created_at).toLocaleDateString('it-IT') %></p>
+      <p style="margin-bottom:8px;"><strong>Seriale Completo (Cifrato):</strong><br><code style="font-size:11px; background:#e2e8f0; padding:2px 6px; border-radius:4px;"><%= targetUser.serial_number %></code></p>
+    </div>
+
+    <!-- Email sender form -->
+    <h3 style="font-size:14px; font-weight:700; margin-bottom:12px; text-transform:uppercase;">Invia Messaggio / Offerta</h3>
+    <form action="/admin/users/send-email" method="POST" style="display:grid; gap:12px; background:#f1f5f9; padding:16px; border-radius:8px;">
+      <input type="hidden" name="user_id" value="<%= targetUser.id %>">
+      <input type="hidden" name="email" value="<%= targetUser.email %>">
+      <div>
+        <label style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">Oggetto E-mail</label>
+        <input type="text" name="subject" required placeholder="Codice promozionale esclusivo per te!" style="width:100%; padding:8px; border:1px solid var(--border-light); border-radius:4px; font-size:13px;">
+      </div>
+      <div>
+        <label style="display:block; font-size:11px; font-weight:700; margin-bottom:4px;">Contenuto del Messaggio</label>
+        <textarea name="message" rows="3" required placeholder="Ciao, ecco un codice sconto speciale del 20% per il tuo prossimo ordine..." style="width:100%; padding:8px; border:1px solid var(--border-light); border-radius:4px; font-size:13px; font-family:inherit;"></textarea>
+      </div>
+      <button type="submit" class="slide-btn" style="background:var(--primary); color:white; border:none; padding:8px; font-size:13px;">Invia E-mail</button>
+    </form>
+  </div>
+
+  <!-- Right Side: User Stats & Order history -->
+  <div>
+    <div style="background:#f0f9ff; padding:20px; border-radius:8px; margin-bottom:20px; border:1px solid rgba(2,132,199,0.1);">
+      <h4 style="font-size:13px; text-transform:uppercase; color:var(--primary); margin-bottom:12px;">Statistiche di Acquisto</h4>
+      <p style="font-size:14px; margin-bottom:6px;">Ordini Effettuati: <strong><%= stats.orderCount %></strong></p>
+      <p style="font-size:14px;">Totale Speso: <strong style="color:var(--primary); font-size:16px;">€<%= stats.totalSpent.toFixed(2) %></strong></p>
+    </div>
+
+    <h4 style="font-size:13px; text-transform:uppercase; margin-bottom:10px;">Indirizzi di Spedizione</h4>
+    <div style="max-height:100px; overflow-y:auto; border:1px solid var(--border-light); padding:10px; border-radius:6px; background:white; font-size:12px; margin-bottom:20px;">
+      <% if (addresses && addresses.length > 0) { %>
+        <% addresses.forEach(addr => { %>
+          <div style="margin-bottom:8px; border-bottom:1px solid #f1f5f9; padding-bottom:6px;">
+            <strong><%= addr.title %>:</strong> <%= addr.full_address %>
+          </div>
+        <% }) %>
+      <% } else { %>
+        <p style="color:var(--text-gray);">Nessun indirizzo salvato.</p>
+      <% } %>
+    </div>
+
+    <h4 style="font-size:13px; text-transform:uppercase; margin-bottom:10px;">Ordini Acquistati</h4>
+    <div style="max-height:160px; overflow-y:auto; border:1px solid var(--border-light); padding:10px; border-radius:6px; background:white; font-size:12px; display:grid; gap:8px;">
+      <% if (orders && orders.length > 0) { %>
+        <% orders.forEach(ord => { %>
+          <div style="display:flex; justify-content:space-between; border-bottom:1px solid #f1f5f9; padding-bottom:6px;">
+            <div>
+              <strong><%= ord.order_number %></strong><br>
+              <span style="color:var(--text-gray);"><%= new Date(ord.created_at).toLocaleDateString('it-IT') %></span>
+            </div>
+            <strong style="color:var(--primary);">€<%= parseFloat(ord.final_amount).toFixed(2) %></strong>
+          </div>
+        <% }) %>
+      <% } else { %>
+        <p style="color:var(--text-gray);">Nessun acquisto registrato.</p>
+      <% } %>
+    </div>
+  </div>
+
+</div>
+
+<div style="display:flex; gap:12px; border-top:1px solid var(--border-light); padding-top:20px;">
+  <button onclick="closeUserModal()" class="slide-btn" style="flex:1; background:var(--primary); color:white; border:none; padding:10px;">Chiudi</button>
+</div>

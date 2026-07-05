@@ -1,0 +1,265 @@
+<%- include('partials/header') %>
+
+<main class="container" style="padding-top: 40px; padding-bottom: 60px;">
+  
+  <!-- Back Button -->
+  <div style="margin-bottom: 24px;">
+    <a href="/" class="slide-btn" style="padding: 10px 20px; font-size: 14px; background-color: var(--white); color: var(--text-dark); border: 1px solid var(--border-light);">
+      <i class="fa-solid fa-arrow-left"></i> Torna alla Home
+    </a>
+  </div>
+
+  <div class="product-detail-layout">
+    
+    <!-- Image Gallery (Left Column) -->
+    <div class="gallery-container">
+      <div class="main-image-box" style="background-color: #f8fafc; border: 1px solid var(--border-light); border-radius: var(--radius-lg); height: 480px; display: flex; align-items: center; justify-content: center; padding: 24px; position: relative; box-shadow: var(--shadow-sm); overflow: hidden;">
+        <% const primaryImg = product.images && product.images.length > 0 ? product.images[0] : 'https://placehold.co/600x600/e2e8f0/0f172a?text=No+Image'; %>
+        <img id="main-product-img" src="<%= primaryImg %>" alt="<%= product.name %>" style="max-width: 100%; max-height: 100%; object-fit: contain; transition: var(--transition);">
+        
+        <% if (product.discount > 0) { %>
+          <div class="discount-badge" style="font-size: 14px; padding: 6px 12px; top: 20px; left: 20px;">-<%= Math.round((product.discount / product.price) * 100) %>% Sconto</div>
+        <% } %>
+      </div>
+
+      <!-- Thumbnails Slider -->
+      <% if (product.images && product.images.length > 1) { %>
+        <div class="thumbnails-grid" style="display: flex; gap: 12px; margin-top: 16px; overflow-x: auto; padding-bottom: 8px;">
+          <% product.images.forEach((img, idx) => { %>
+            <% if (idx < 4) { %>
+              <div class="thumb-card <%= idx === 0 ? 'active' : '' %>" onclick="setMainImage('<%= img %>', this)" style="width: 80px; height: 80px; border: 2px solid <%= idx === 0 ? 'var(--primary)' : 'var(--border-light)' %>; border-radius: var(--radius-sm); padding: 5px; background: white; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: var(--transition);">
+                <img src="<%= img %>" alt="Thumbnail" style="max-width:100%; max-height:100%; object-fit:contain;">
+              </div>
+            <% } %>
+          <% }) %>
+
+          <% if (product.images.length > 4) { %>
+            <div class="thumb-card" onclick="openGalleryModal()" style="width: 80px; height: 80px; border: 2px solid var(--border-light); border-radius: var(--radius-sm); background: rgba(15, 23, 42, 0.8); color: white; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: var(--transition);">
+              <i class="fa-solid fa-images" style="margin-bottom: 4px;"></i>
+              <span style="font-size: 13px; font-weight: 700;">+<%= product.images.length - 4 %></span>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+
+    <!-- Product Details (Right Column) -->
+    <div class="details-container" style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-sm);">
+      <span class="product-category-label" style="font-size: 14px; font-weight: 700; color: var(--primary);"><%= product.category_name %></span>
+      <h1 style="font-size: 32px; font-weight: 800; margin-top: 8px; margin-bottom: 16px; line-height: 1.2; color: var(--text-dark);"><%= product.name %></h1>
+
+      <!-- Rating and Reviews -->
+      <div class="product-rating" style="font-size: 15px; margin-bottom: 24px;">
+        <% const avgRating = parseFloat(product.avg_rating || 0); %>
+        <% for (let i = 1; i <= 5; i++) { %>
+          <i class="<%= i <= Math.round(avgRating) ? 'fa-solid' : 'fa-regular' %> fa-star" style="color: #f59e0b;"></i>
+        <% } %>
+        <span style="color: var(--text-gray); font-weight: 600; margin-left: 6px;"><%= avgRating.toFixed(1) %> / 5.0 (<%= product.review_count || 0 %> Recensioni)</span>
+      </div>
+
+      <!-- Price Box -->
+      <div class="price-container" style="background-color: var(--bg-blue); padding: 20px; border-radius: var(--radius-md); margin-bottom: 32px; display: flex; align-items: baseline; gap: 16px;">
+        <% if (product.discount > 0) { %>
+          <span style="font-size: 32px; font-weight: 800; color: var(--primary);">€<%= (parseFloat(product.price) - parseFloat(product.discount)).toFixed(2) %></span>
+          <span style="font-size: 18px; color: var(--text-gray); text-decoration: line-through;">€<%= parseFloat(product.price).toFixed(2) %></span>
+        <% } else { %>
+          <span style="font-size: 32px; font-weight: 800; color: var(--primary);">€<%= parseFloat(product.price).toFixed(2) %></span>
+        <% } %>
+      </div>
+
+      <!-- Description -->
+      <div style="margin-bottom: 32px;">
+        <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Descrizione</h3>
+        <p style="color: var(--text-gray); line-height: 1.6; font-size: 15px;"><%= product.description || 'Nessuna descrizione disponibile.' %></p>
+      </div>
+
+      <!-- Product Options Form -->
+      <form id="product-options-form">
+        <!-- Sizes selection (Conditional) -->
+        <% if (product.sizes && product.sizes.length > 0) { %>
+          <div style="margin-bottom: 24px;">
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">Seleziona Taglia</h3>
+            <div class="size-options" style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <% product.sizes.forEach(size => { %>
+                <label class="size-label" style="border: 1px solid var(--border-light); padding: 10px 16px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 700; font-size: 14px; min-width: 48px; text-align: center; transition: var(--transition); background: white; display: inline-block;">
+                  <input type="radio" name="size" value="<%= size %>" required style="display:none;">
+                  <%= size %>
+                </label>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+
+        <!-- Colors selection (Conditional) -->
+        <% if (product.colors && product.colors.length > 0) { %>
+          <div style="margin-bottom: 32px;">
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">Seleziona Colore</h3>
+            <div class="color-options" style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <% product.colors.forEach(color => { %>
+                <label class="color-label" title="<%= color %>" style="width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border-light); cursor: pointer; transition: var(--transition); background-color: <%= color %>; display: inline-block; position: relative;">
+                  <input type="radio" name="color" value="<%= color %>" required style="display:none;">
+                  <span class="color-check-icon" style="display:none; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); color: white; text-shadow:0 1px 3px rgba(0,0,0,0.5);"><i class="fa-solid fa-check" style="font-size:12px;"></i></span>
+                </label>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+
+        <!-- Action Buttons -->
+        <div class="product-actions-grid">
+          <!-- Add to Cart -->
+          <% 
+            const salePrice = product.price - product.discount;
+            const cleanImage = primaryImg.replace(/'/g, "\\'");
+            const cleanName = product.name.replace(/'/g, "\\'");
+          %>
+          <button type="button" class="slide-btn" onclick="handleAddToCart(<%= product.id %>, '<%= cleanName %>', '<%= salePrice %>', '<%= cleanImage %>')" style="width:100%; border:1px solid var(--primary); background:var(--white); color:var(--primary); display:flex; align-items:center; justify-content:center; gap:8px;">
+            <i class="fa-solid fa-cart-plus"></i> Aggiungi al Carrello
+          </button>
+          
+          <!-- Pay Now / Buy Now -->
+          <button type="button" class="slide-btn" onclick="handleBuyNow(<%= product.id %>, '<%= cleanName %>', '<%= salePrice %>', '<%= cleanImage %>')" style="width:100%; background:var(--primary); color:white; display:flex; align-items:center; justify-content:center; gap:8px; border:none;">
+            <i class="fa-solid fa-credit-card"></i> Paga Ora
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reviews Section -->
+  <section style="margin-top: 60px; background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-sm);">
+    <h2 class="section-title" style="margin-bottom: 32px;"><i class="fa-solid fa-comments" style="color: var(--primary);"></i> Recensioni del Prodotto</h2>
+    
+    <% if (reviews && reviews.length > 0) { %>
+      <div style="display: grid; gap: 24px;">
+        <% reviews.forEach(review => { %>
+          <div style="border-bottom: 1px solid var(--border-light); padding-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <div style="font-weight: 700; font-size: 15px;"><%= review.user_name %></div>
+              <div style="font-size: 12px; color: var(--text-gray);"><%= new Date(review.created_at).toLocaleDateString('it-IT') %></div>
+            </div>
+            <div style="color: #f59e0b; font-size: 12px; margin-bottom: 8px;">
+              <% for (let i = 1; i <= 5; i++) { %>
+                <i class="<%= i <= review.rating ? 'fa-solid' : 'fa-regular' %> fa-star"></i>
+              <% } %>
+            </div>
+            <p style="color: var(--text-gray); font-size: 14px; line-height: 1.5;"><%= review.comment || 'Nessun commento fornito.' %></p>
+          </div>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div style="text-align:center; padding: 40px 0; color: var(--text-gray);">
+        <i class="fa-solid fa-comment-slash" style="font-size: 32px; opacity:0.4; margin-bottom: 12px;"></i>
+        <p>Non ci sono ancora recensioni per questo prodotto. Sii il primo a recensirlo dopo l'acquisto!</p>
+      </div>
+    <% } %>
+  </section>
+
+  <!-- Gallery Modal for Extra Images -->
+  <div id="gallery-modal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.9); z-index:9999; align-items:center; justify-content:center; padding:24px;">
+    <button onclick="closeGalleryModal()" style="position:absolute; top:24px; right:24px; background:none; border:none; color:white; font-size:36px; cursor:pointer;"><i class="fa-solid fa-xmark"></i></button>
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:16px; max-width:800px; width:100%; max-height:80vh; overflow-y:auto; padding:16px; background:rgba(255,255,255,0.1); border-radius:16px; backdrop-filter:blur(8px);">
+      <% if (product.images) { %>
+        <% product.images.forEach(img => { %>
+          <div style="background:white; border-radius:8px; height:150px; display:flex; align-items:center; justify-content:center; padding:10px; cursor:pointer;" onclick="setMainImage('<%= img %>'); closeGalleryModal();">
+            <img src="<%= img %>" alt="Gallery Image" style="max-width:100%; max-height:100%; object-fit:contain;">
+          </div>
+        <% }) %>
+      <% } %>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  // Change main product image
+  function setMainImage(src, thumbElement = null) {
+    document.getElementById('main-product-img').src = src;
+    if (thumbElement) {
+      document.querySelectorAll('.thumb-card').forEach(card => card.classList.remove('active'));
+      document.querySelectorAll('.thumb-card').forEach(card => card.style.borderColor = 'var(--border-light)');
+      thumbElement.classList.add('active');
+      thumbElement.style.borderColor = 'var(--primary)';
+    }
+  }
+
+  // Size radio check selector styling
+  const sizeLabels = document.querySelectorAll('.size-label');
+  sizeLabels.forEach(label => {
+    label.addEventListener('click', () => {
+      sizeLabels.forEach(l => {
+        l.style.borderColor = 'var(--border-light)';
+        l.style.backgroundColor = 'white';
+        l.style.color = 'var(--text-dark)';
+      });
+      label.style.borderColor = 'var(--primary)';
+      label.style.backgroundColor = 'var(--bg-blue)';
+      label.style.color = 'var(--primary)';
+    });
+  });
+
+  // Color radio check selector styling
+  const colorLabels = document.querySelectorAll('.color-label');
+  colorLabels.forEach(label => {
+    label.addEventListener('click', () => {
+      colorLabels.forEach(l => {
+        l.style.borderColor = 'var(--border-light)';
+        l.querySelector('.color-check-icon').style.display = 'none';
+      });
+      label.style.borderColor = 'var(--primary)';
+      label.querySelector('.color-check-icon').style.display = 'block';
+    });
+  });
+
+  // Gallery Modal
+  function openGalleryModal() {
+    document.getElementById('gallery-modal').style.display = 'flex';
+  }
+  function closeGalleryModal() {
+    document.getElementById('gallery-modal').style.display = 'none';
+  }
+
+  // Validate form selections
+  function getSelectedOptions() {
+    const sizeInput = document.querySelector('input[name="size"]:checked');
+    const colorInput = document.querySelector('input[name="color"]:checked');
+    
+    // Check if sizes exist and one is selected
+    if (document.querySelector('input[name="size"]') && !sizeInput) {
+      alert('Seleziona una taglia prima di procedere.');
+      return null;
+    }
+    
+    // Check if colors exist and one is selected
+    if (document.querySelector('input[name="color"]') && !colorInput) {
+      alert('Seleziona un colore prima di procedere.');
+      return null;
+    }
+
+    return {
+      size: sizeInput ? sizeInput.value : null,
+      color: colorInput ? colorInput.value : null
+    };
+  }
+
+  // Add to cart with size/color options
+  function handleAddToCart(id, name, price, image) {
+    const options = getSelectedOptions();
+    if (!options) return;
+
+    addToCart(id, name, price, image, options.size, options.color);
+  }
+
+  // Buy now with size/color options - redirects to checkout immediately with this item
+  function handleBuyNow(id, name, price, image) {
+    const options = getSelectedOptions();
+    if (!options) return;
+
+    // Clear cart or add single item and checkout
+    // For premium UX: we add to cart, and redirect to checkout
+    addToCart(id, name, price, image, options.size, options.color);
+    window.location.href = '/checkout';
+  }
+</script>
+
+<%- include('partials/footer') %>

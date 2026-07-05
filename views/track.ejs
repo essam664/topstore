@@ -1,0 +1,249 @@
+<%- include('partials/header') %>
+
+<main class="container" style="padding-top: 40px; padding-bottom: 60px;">
+  
+  <div style="max-width: 800px; margin: 0 auto;">
+    
+    <div style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-sm); margin-bottom: 32px;">
+      <h1 style="font-size: 24px; font-weight: 800; color: var(--text-dark); margin-bottom: 24px;"><i class="fa-solid fa-truck-ramp-box" style="color: var(--primary); margin-right: 8px;"></i> Tracciamento dell'Ordine</h1>
+      
+      <!-- Order Search Form -->
+      <form action="/track" method="GET" style="display:flex; gap:12px; margin-bottom: 32px; background:var(--bg-blue); padding:16px; border-radius:var(--radius-md);">
+        <input type="text" name="order" placeholder="Inserisci il numero dell'ordine (es. ORD-XXXX)" required value="<%= orderNumber || '' %>" style="flex:1; padding:12px; border:1px solid var(--border-light); border-radius:6px; font-weight:600;">
+        <button type="submit" class="slide-btn" style="background:var(--primary); color:white; border:none; padding:12px 24px;">Traccia</button>
+      </form>
+
+      <% if (order) { %>
+        <!-- Tracking Details -->
+        <div style="border-bottom:1px solid var(--border-light); padding-bottom:24px; margin-bottom:24px; display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 style="font-size: 18px; font-weight: 800;">Ordine: <%= order.order_number %></h2>
+            <p style="color: var(--text-gray); font-size: 13px;">Data di creazione: <%= new Date(order.created_at).toLocaleDateString('it-IT') %></p>
+          </div>
+          <div>
+            <span style="font-size:16px; font-weight:800; color:var(--primary);">Totale: €<%= parseFloat(order.final_amount).toFixed(2) %></span>
+          </div>
+        </div>
+
+        <!-- Order Cancellation alert -->
+        <% if (order.status === 'cancelled') { %>
+          <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: var(--radius-md); padding: 20px; margin-bottom: 32px; color: #b91c1c; display:flex; gap:12px; align-items:start;">
+            <i class="fa-solid fa-circle-xmark" style="font-size: 20px; margin-top:3px;"></i>
+            <div>
+              <strong style="font-size: 16px;">Questo ordine è stato annullato.</strong>
+              <% if (order.cancellation_reason) { %>
+                <p style="font-size: 14px; margin-top: 4px; color: #991b1b;">Motivo: <%= order.cancellation_reason %></p>
+              <% } %>
+            </div>
+          </div>
+        <% } else { %>
+          
+          <!-- Tracking Timeline Bar -->
+          <div class="tracking-timeline" style="margin: 40px 0; display:flex; justify-content:space-between; position:relative; z-index:1;">
+            
+            <!-- Connecting Line -->
+            <%
+              let progressWidth = '0%';
+              if (order.status === 'received') progressWidth = '33%';
+              if (order.status === 'shipping') progressWidth = '66%';
+              if (order.status === 'delivered') progressWidth = '100%';
+            %>
+            <div style="position:absolute; top:20px; left:40px; right:40px; height:4px; background:var(--border-light); z-index:-1;">
+              <div style="height:100%; width:<%= progressWidth %>; background:var(--primary); transition: var(--transition);"></div>
+            </div>
+
+            <!-- Steps -->
+            <!-- Step 1: Processing -->
+            <div class="timeline-step" style="text-align:center; width:80px;">
+              <div style="width:40px; height:40px; border-radius:50%; background:var(--primary); color:white; display:flex; align-items:center; justify-content:center; margin:0 auto 8px; font-size:16px;">
+                <i class="fa-solid fa-hourglass-half"></i>
+              </div>
+              <span style="font-size:12px; font-weight:700; color:var(--primary);">In Elaborazione</span>
+            </div>
+
+            <!-- Step 2: Received -->
+            <% 
+              const isReceived = ['received', 'shipping', 'delivered'].includes(order.status);
+            %>
+            <div class="timeline-step" style="text-align:center; width:80px;">
+              <div style="width:40px; height:40px; border-radius:50%; background:<%= isReceived ? 'var(--primary)' : 'white' %>; color:<%= isReceived ? 'white' : 'var(--text-gray)' %>; border:2px solid <%= isReceived ? 'var(--primary)' : 'var(--border-light)' %>; display:flex; align-items:center; justify-content:center; margin:0 auto 8px; font-size:16px;">
+                <i class="fa-solid fa-clipboard-check"></i>
+              </div>
+              <span style="font-size:12px; font-weight:<%= isReceived ? '700' : '500' %>; color:<%= isReceived ? 'var(--text-dark)' : 'var(--text-gray)' %>;">Ricevuto</span>
+            </div>
+
+            <!-- Step 3: Shipping -->
+            <% 
+              const isShipping = ['shipping', 'delivered'].includes(order.status);
+            %>
+            <div class="timeline-step" style="text-align:center; width:80px;">
+              <div style="width:40px; height:40px; border-radius:50%; background:<%= isShipping ? 'var(--primary)' : 'white' %>; color:<%= isShipping ? 'white' : 'var(--text-gray)' %>; border:2px solid <%= isShipping ? 'var(--primary)' : 'var(--border-light)' %>; display:flex; align-items:center; justify-content:center; margin:0 auto 8px; font-size:16px;">
+                <i class="fa-solid fa-truck-fast"></i>
+              </div>
+              <span style="font-size:12px; font-weight:<%= isShipping ? '700' : '500' %>; color:<%= isShipping ? 'var(--text-dark)' : 'var(--text-gray)' %>;">In Viaggio</span>
+            </div>
+
+            <!-- Step 4: Delivered -->
+            <% 
+              const isDelivered = order.status === 'delivered';
+            %>
+            <div class="timeline-step" style="text-align:center; width:80px;">
+              <div style="width:40px; height:40px; border-radius:50%; background:<%= isDelivered ? '#22c55e' : 'white' %>; color:<%= isDelivered ? 'white' : 'var(--text-gray)' %>; border:2px solid <%= isDelivered ? '#22c55e' : 'var(--border-light)' %>; display:flex; align-items:center; justify-content:center; margin:0 auto 8px; font-size:16px;">
+                <i class="fa-solid fa-house-chimney-check"></i>
+              </div>
+              <span style="font-size:12px; font-weight:<%= isDelivered ? '700' : '500' %>; color:<%= isDelivered ? '#22c55e' : 'var(--text-gray)' %>;">Consegnato</span>
+            </div>
+
+          </div>
+
+          <!-- Problem alert message if logged by admin -->
+          <!-- We can simulate an issue if there is a problem logged -->
+          <% if (order.issue_message) { %>
+            <div style="background-color: #fffbeb; border: 1px solid #fef3c7; border-radius: var(--radius-md); padding: 16px; margin: 24px 0; color: #b45309; display:flex; gap:12px;">
+              <i class="fa-solid fa-triangle-exclamation" style="font-size:18px; margin-top:2px;"></i>
+              <div>
+                <strong>Si è verificato un problema con la spedizione:</strong>
+                <p style="font-size:14px; margin-top:4px;"><%= order.issue_message %></p>
+              </div>
+            </div>
+          <% } %>
+
+        <% } %>
+
+        <!-- Order Items and review portal if delivered -->
+        <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 16px; border-top: 1px solid var(--border-light); padding-top: 24px;">Prodotti ordinati</h3>
+        <div style="display:grid; gap:16px; margin-bottom: 32px;">
+          <% orderItems.forEach(item => { %>
+            <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md);">
+              <div style="display:flex; gap:16px; align-items:center;">
+                <div style="width:60px; height:60px; background:#f8fafc; border-radius:6px; padding:4px; display:flex; align-items:center; justify-content:center;">
+                  <img src="<%= item.image %>" alt="<%= item.name %>" style="max-width:100%; max-height:100%; object-fit:contain;">
+                </div>
+                <div>
+                  <strong style="font-size: 15px;"><%= item.name %></strong>
+                  <p style="color:var(--text-gray); font-size:12px;">Taglia: <%= item.size || 'N/D' %> | Colore: <%= item.color || 'N/D' %> | Quantità: <%= item.quantity %></p>
+                </div>
+              </div>
+              
+              <!-- Review trigger -->
+              <% if (order.status === 'delivered') { %>
+                <button onclick="openReviewModal(<%= item.product_id %>)" class="slide-btn" style="background:var(--primary); color:white; border:none; padding:8px 16px; font-size:13px;">
+                  Lascia una recensione
+                </button>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+
+        <!-- Shipping details -->
+        <div style="background:#f8fafc; border:1px solid var(--border-light); padding:24px; border-radius:var(--radius-md);">
+          <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 12px; color:var(--text-dark);">Dati di Spedizione</h3>
+          <p style="font-size:14px; line-height:1.6; color:var(--text-gray);">
+            <strong>Destinatario:</strong> <%= order.full_name %><br>
+            <strong>Indirizzo:</strong> <%= order.full_address %><br>
+            <strong>Telefono:</strong> <%= order.phone %><br>
+            <strong>Email:</strong> <%= order.email %>
+          </p>
+        </div>
+
+      <% } else if (orderNumber) { %>
+        <!-- No order found message -->
+        <div style="text-align: center; padding: 40px 0;">
+          <i class="fa-solid fa-circle-exclamation" style="font-size: 40px; color: #ef4444; margin-bottom: 12px;"></i>
+          <p style="font-weight:700;">Nessun ordine trovato con questo codice.</p>
+          <p style="color:var(--text-gray); font-size:14px; margin-top:4px;">Verifica la correttezza del codice.</p>
+        </div>
+      <% } else if (typeof userOrders !== 'undefined' && userOrders.length > 0) { %>
+        <!-- User's Orders List -->
+        <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 16px; border-top: 1px solid var(--border-light); padding-top: 24px;">I tuoi Ordini</h3>
+        <div style="display:grid; gap:16px;">
+          <% userOrders.forEach(ord => { %>
+            <div style="border: 1px solid var(--border-light); padding: 16px; border-radius: var(--radius-md); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:var(--bg-blue);">
+              <div>
+                <strong style="font-size:14px; color:var(--text-dark);">Codice Ordine: <%= ord.order_number %></strong>
+                <p style="font-size:12px; color:var(--text-gray); margin-top:4px;">Data: <%= new Date(ord.created_at).toLocaleDateString('it-IT') %> | Totale: €<%= parseFloat(ord.final_amount).toFixed(2) %></p>
+              </div>
+              <a href="/track?order=<%= ord.order_number %>" class="slide-btn" style="background:var(--primary); color:white; border:none; padding:8px 16px; font-size:13px; text-decoration:none; border-radius:4px; font-weight:700;">
+                Traccia Ordine <i class="fa-solid fa-arrow-right" style="margin-left:4px;"></i>
+              </a>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <!-- Empty / default prompt -->
+        <div style="text-align: center; padding: 40px 0; color: var(--text-gray);">
+          <i class="fa-solid fa-truck-arrow-right" style="font-size: 48px; opacity:0.4; margin-bottom: 12px;"></i>
+          <p>Inserisci un numero d'ordine per iniziare il tracciamento.</p>
+        </div>
+      <% } %>
+
+    </div>
+
+  </div>
+
+  <!-- Review Modal -->
+  <div id="review-modal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(15,23,42,0.8); z-index:9999; align-items:center; justify-content:center; padding:24px;">
+    <div style="background:white; border-radius:var(--radius-lg); width:100%; max-width:500px; padding:32px; box-shadow:var(--shadow-lg); position:relative;">
+      <button onclick="closeReviewModal()" style="position:absolute; top:20px; right:20px; background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-gray);"><i class="fa-solid fa-xmark"></i></button>
+      
+      <h2 style="font-size:20px; font-weight:800; margin-bottom:20px;">Lascia la tua Recensione</h2>
+      
+      <form id="review-form" method="POST" action="/reviews/add">
+        <input type="hidden" name="product_id" id="review-product-id">
+        <input type="hidden" name="order_number" value="<%= order ? order.order_number : '' %>">
+        
+        <div style="margin-bottom:20px;">
+          <label style="display:block; font-size:13px; font-weight:700; margin-bottom:8px;">Valutazione (Stelle)</label>
+          <div style="display:flex; gap:8px; font-size:24px; color:#f59e0b; cursor:pointer;">
+            <i class="fa-regular fa-star star-rating" data-val="1"></i>
+            <i class="fa-regular fa-star star-rating" data-val="2"></i>
+            <i class="fa-regular fa-star star-rating" data-val="3"></i>
+            <i class="fa-regular fa-star star-rating" data-val="4"></i>
+            <i class="fa-regular fa-star star-rating" data-val="5"></i>
+          </div>
+          <input type="hidden" name="rating" id="review-rating-input" required value="">
+        </div>
+
+        <div style="margin-bottom:24px;">
+          <label style="display:block; font-size:13px; font-weight:700; margin-bottom:8px;">Commento</label>
+          <textarea name="comment" rows="4" placeholder="Cosa ne pensi di questo prodotto?" required style="width:100%; padding:12px; border:1px solid var(--border-light); border-radius:6px; font-family:inherit;"></textarea>
+        </div>
+
+        <button type="submit" class="slide-btn" style="width:100%; background:var(--primary); color:white; border:none; padding:12px;">Invia Recensione</button>
+      </form>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  function openReviewModal(productId) {
+    document.getElementById('review-product-id').value = productId;
+    document.getElementById('review-modal').style.display = 'flex';
+  }
+
+  function closeReviewModal() {
+    document.getElementById('review-modal').style.display = 'none';
+  }
+
+  // Star rating selector
+  const stars = document.querySelectorAll('.star-rating');
+  const ratingInput = document.getElementById('review-rating-input');
+
+  stars.forEach(star => {
+    star.addEventListener('click', () => {
+      const val = parseInt(star.getAttribute('data-val'));
+      ratingInput.value = val;
+
+      stars.forEach((s, idx) => {
+        if (idx < val) {
+          s.className = 'fa-solid fa-star star-rating';
+        } else {
+          s.className = 'fa-regular fa-star star-rating';
+        }
+      });
+    });
+  });
+</script>
+
+<%- include('partials/footer') %>

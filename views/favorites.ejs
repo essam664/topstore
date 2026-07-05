@@ -1,0 +1,91 @@
+<%- include('partials/header') %>
+
+<main class="container" style="padding-top: 40px; padding-bottom: 60px;">
+  
+  <div style="max-width: 1000px; margin: 0 auto;">
+    <h1 style="font-size: 24px; font-weight: 800; color: var(--text-dark); margin-bottom: 24px; border-bottom: 1px solid var(--border-light); padding-bottom: 12px;">
+      <i class="fa-solid fa-heart" style="color: #ef4444; margin-right: 8px;"></i> I Miei Preferiti
+    </h1>
+
+    <% if (products && products.length > 0) { %>
+      <div class="products-grid">
+        <% products.forEach(product => { %>
+          <div class="product-card">
+            <% if (product.discount > 0) { %>
+              <div class="discount-badge">-<%= Math.round((product.discount / product.price) * 100) %>%</div>
+            <% } %>
+            
+            <div class="product-image-container" onclick="window.location.href='/product/<%= product.product_url %>'" style="cursor: pointer;">
+              <% const primaryImage = product.images && product.images.length > 0 ? product.images[0] : 'https://placehold.co/400x400/e2e8f0/0f172a?text=No+Image'; %>
+              <img src="<%= primaryImage %>" alt="<%= product.name %>">
+            </div>
+
+            <!-- Favorite Button (Active since it is in favorites) -->
+            <button class="fav-btn active" onclick="toggleFavorite(<%= product.id %>, this); this.closest('.product-card').remove(); checkEmptyFavorites();">
+              <i class="fa-solid fa-heart"></i>
+            </button>
+
+            <div class="product-details-summary">
+              <span class="product-category-label"><%= product.category_name %></span>
+              <a href="/product/<%= product.product_url %>" class="product-title"><%= product.name %></a>
+
+              <div class="price-row">
+                <div class="product-price-box">
+                  <% if (product.discount > 0) { %>
+                    <span class="original-price">€<%= parseFloat(product.price).toFixed(2) %></span>
+                    <span class="current-price">€<%= (parseFloat(product.price) - parseFloat(product.discount)).toFixed(2) %></span>
+                  <% } else { %>
+                    <span class="current-price">€<%= parseFloat(product.price).toFixed(2) %></span>
+                  <% } %>
+                </div>
+                
+                <div class="action-buttons">
+                  <a href="/product/<%= product.product_url %>" class="card-btn" title="Dettagli Prodotto">
+                    <i class="fa-solid fa-eye"></i>
+                  </a>
+                  <% 
+                    const salePrice = product.price - product.discount;
+                    const cleanImage = primaryImage.replace(/'/g, "\\'");
+                    const cleanName = product.name.replace(/'/g, "\\'");
+                  %>
+                  <button class="card-btn" onclick="addToCart(<%= product.id %>, '<%= cleanName %>', '<%= salePrice %>', '<%= cleanImage %>')" title="Aggiungi al carrello" style="background-color: var(--primary); color: white; border-color: var(--primary);">
+                    <i class="fa-solid fa-cart-plus"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div id="empty-fav-message" style="text-align: center; padding: 80px 0; background: var(--white); border-radius: var(--radius-md); border:1px solid var(--border-light); box-shadow: var(--shadow-sm);">
+        <i class="fa-solid fa-heart-crack" style="font-size: 48px; color: var(--text-gray); margin-bottom: 16px; opacity:0.5;"></i>
+        <h3 style="font-weight: 700; margin-bottom: 8px;">Nessun preferito salvato</h3>
+        <p style="color: var(--text-gray);">Clicca sull'icona a cuore sui prodotti per aggiungerli qui.</p>
+        <a href="/" class="slide-btn" style="margin-top: 20px; font-size:14px;">Torna allo shopping</a>
+      </div>
+    <% } %>
+
+    <div id="dynamic-empty-fav-message" style="display: none; text-align: center; padding: 80px 0; background: var(--white); border-radius: var(--radius-md); border:1px solid var(--border-light); box-shadow: var(--shadow-sm);">
+      <i class="fa-solid fa-heart-crack" style="font-size: 48px; color: var(--text-gray); margin-bottom: 16px; opacity:0.5;"></i>
+      <h3 style="font-weight: 700; margin-bottom: 8px;">Nessun preferito salvato</h3>
+      <p style="color: var(--text-gray);">Clicca sull'icona a cuore sui prodotti per aggiungerli qui.</p>
+      <a href="/" class="slide-btn" style="margin-top: 20px; font-size:14px;">Torna allo shopping</a>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  function checkEmptyFavorites() {
+    const remainingCards = document.querySelectorAll('.product-card');
+    if (remainingCards.length === 0) {
+      const msg = document.getElementById('dynamic-empty-fav-message');
+      if (msg) msg.style.display = 'block';
+      const originalMsg = document.getElementById('empty-fav-message');
+      if (originalMsg) originalMsg.remove();
+    }
+  }
+</script>
+
+<%- include('partials/footer') %>

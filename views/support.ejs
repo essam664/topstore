@@ -1,0 +1,105 @@
+<%- include('partials/header') %>
+
+<main class="container" style="padding-top: 40px; padding-bottom: 60px;">
+  
+  <div style="max-width: 800px; margin: 0 auto;">
+    
+    <!-- Support Section -->
+    <div style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-sm); margin-bottom: 32px; text-align:center;">
+      <div style="width:70px; height:70px; background-color:var(--bg-blue); color:var(--primary); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px; font-size:32px;">
+        <i class="fa-solid fa-headset"></i>
+      </div>
+      <h1 style="font-size:26px; font-weight:800; color:var(--text-dark); margin-bottom:8px;">Servizio Clienti & Supporto</h1>
+      <p style="color:var(--text-gray); font-size:15px; max-width:500px; margin:0 auto 24px;">
+        Hai domande o hai bisogno di assistenza? Il nostro team di supporto è qui per aiutarti.
+      </p>
+      
+      <div style="display:inline-flex; align-items:center; gap:10px; background:var(--bg-blue); padding:12px 24px; border-radius:var(--radius-md); font-weight:700; color:var(--primary); font-size:16px;">
+        <i class="fa-solid fa-envelope"></i>
+        <span><%= supportEmail %></span>
+      </div>
+    </div>
+
+    <!-- Buying Policy Section -->
+    <div id="policy" style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-sm); margin-bottom: 32px;">
+      <h2 style="font-size: 20px; font-weight: 800; color: var(--text-dark); margin-bottom: 16px; border-bottom:1px solid var(--border-light); padding-bottom:12px;"><i class="fa-solid fa-file-shield" style="color:var(--primary); margin-right:8px;"></i> Politiche del Negozio</h2>
+      <div style="color:var(--text-gray); line-height:1.7; font-size:15px;">
+        <%- siteRules.replace(/\n/g, '<br>') %>
+      </div>
+    </div>
+
+    <!-- FAQ Accordion Section -->
+    <div id="faq" style="background: var(--white); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 36px; box-shadow: var(--shadow-sm);">
+      <h2 style="font-size: 20px; font-weight: 800; color: var(--text-dark); margin-bottom: 24px; border-bottom:1px solid var(--border-light); padding-bottom:12px;"><i class="fa-solid fa-circle-question" style="color:var(--primary); margin-right:8px;"></i> FAQ - Domande Frequenti</h2>
+      
+      <div class="faq-container" style="display:grid; gap:16px;">
+        <% if (faqs && faqs.length > 0) { %>
+          <% faqs.forEach((faq, idx) => { %>
+            <div class="faq-item" style="border:1px solid var(--border-light); border-radius:var(--radius-md); overflow:hidden;">
+              <button class="faq-question" style="width:100%; text-align:left; background:none; border:none; padding:20px; font-weight:700; font-size:15px; color:var(--text-dark); cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:var(--transition);">
+                <span><%= faq.question %></span>
+                <i class="fa-solid fa-chevron-down" style="font-size:12px; color:var(--text-gray); transition:var(--transition);"></i>
+              </button>
+              <div class="faq-answer" style="max-height:0; overflow:hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); background-color:#fafafa;">
+                <p style="padding:20px; color:var(--text-gray); line-height:1.6; font-size:14px; margin:0;"><%= faq.answer %></p>
+              </div>
+            </div>
+          <% }) %>
+        <% } else { %>
+          <!-- Default Fallback FAQs -->
+          <% const defaultFaqs = [
+            { q: "Quali sono i metodi di pagamento accettati?", a: "Accettiamo pagamenti sicuri tramite PayPal e tutte le principali carte di credito/debito elaborate da PayPal." },
+            { q: "Quali sono i tempi di spedizione?", a: "Le spedizioni standard richiedono generalmente da 3 a 5 giorni lavorativi in tutta Italia. Le spedizioni sono completamente tracciabili." },
+            { q: "Posso effettuare un reso?", a: "Sì, accettiamo resi entro 14 giorni dalla consegna. I prodotti devono essere non indossati e nella loro confezione originale." },
+            { q: "Come posso tracciare il mio ordine?", a: "Una volta completato l'acquisto, riceverai un numero di tracciamento. Puoi inserirlo nella sezione 'Traccia Ordine' del nostro sito per monitorare lo stato in tempo reale." }
+          ]; %>
+          <% defaultFaqs.forEach((faq, idx) => { %>
+            <div class="faq-item" style="border:1px solid var(--border-light); border-radius:var(--radius-md); overflow:hidden;">
+              <button class="faq-question" style="width:100%; text-align:left; background:none; border:none; padding:20px; font-weight:700; font-size:15px; color:var(--text-dark); cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:var(--transition);">
+                <span><%= faq.q %></span>
+                <i class="fa-solid fa-chevron-down" style="font-size:12px; color:var(--text-gray); transition:var(--transition);"></i>
+              </button>
+              <div class="faq-answer" style="max-height:0; overflow:hidden; transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1); background-color:#fafafa;">
+                <p style="padding:20px; color:var(--text-gray); line-height:1.6; font-size:14px; margin:0;"><%= faq.a %></p>
+              </div>
+            </div>
+          <% }) %>
+        <% } %>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+  // FAQ accordion toggler
+  const faqQuestions = document.querySelectorAll('.faq-question');
+  faqQuestions.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const answer = btn.nextElementSibling;
+      const icon = btn.querySelector('i');
+      
+      // Close other FAQs if open
+      document.querySelectorAll('.faq-answer').forEach(ans => {
+        if (ans !== answer) {
+          ans.style.maxHeight = null;
+          ans.previousElementSibling.querySelector('i').style.transform = 'rotate(0)';
+          ans.previousElementSibling.style.backgroundColor = 'transparent';
+        }
+      });
+
+      if (answer.style.maxHeight) {
+        answer.style.maxHeight = null;
+        icon.style.transform = 'rotate(0)';
+        btn.style.backgroundColor = 'transparent';
+      } else {
+        answer.style.maxHeight = answer.scrollHeight + 'px';
+        icon.style.transform = 'rotate(180deg)';
+        btn.style.backgroundColor = 'var(--bg-blue)';
+      }
+    });
+  });
+</script>
+
+<%- include('partials/footer') %>

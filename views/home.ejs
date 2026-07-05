@@ -1,0 +1,162 @@
+<%- include('partials/header') %>
+
+<main class="container" style="padding-top: 24px;">
+  
+  <!-- Banner Section -->
+  <% if (banners && banners.length > 0) { %>
+    <section class="banner-section">
+      <div class="banner-slider">
+        <% banners.forEach((banner, idx) => { %>
+          <div class="slide-card <%= idx === 0 ? 'active' : '' %>" onclick="window.location.href='/product/<%= banner.link_product_url || '#' %>'" style="cursor: pointer;">
+            <div class="slide-content">
+              <span class="slide-tag">OFFERTA SPECIALE</span>
+              <h2 class="slide-title"><%= banner.title || 'Nuovo Prodotto' %></h2>
+              <% if (banner.price_text) { %>
+                <p class="slide-price">Solo <%= banner.price_text %></p>
+              <% } %>
+              <button class="slide-btn">Scopri di più <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+            <div class="slide-image">
+              <img src="<%= banner.image_url %>" alt="<%= banner.title %>">
+            </div>
+          </div>
+        <% }) %>
+
+        <% if (banners.length > 1) { %>
+          <button class="slider-btn prev-btn"><i class="fa-solid fa-chevron-left"></i></button>
+          <button class="slider-btn next-btn"><i class="fa-solid fa-chevron-right"></i></button>
+        <% } %>
+      </div>
+    </section>
+  <% } else { %>
+    <!-- Fallback Banner -->
+    <section class="banner-section">
+      <div class="banner-slider">
+        <div class="slide-card active" style="background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);">
+          <div class="slide-content">
+            <span class="slide-tag">BENVENUTO</span>
+            <h2 class="slide-title">Scopri la nuova collezione estiva!</h2>
+            <p class="slide-price">T-shirt premium a prezzi esclusivi</p>
+            <button class="slide-btn">Sfoglia ora <i class="fa-solid fa-arrow-right"></i></button>
+          </div>
+          <div class="slide-image">
+            <img src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&q=80&w=600" alt="Summer Collection" style="border-radius: var(--radius-md);">
+          </div>
+        </div>
+      </div>
+    </section>
+  <% } %>
+
+  <!-- Categories Section -->
+  <section class="categories-section">
+    <h2 class="section-title"><i class="fa-solid fa-tags" style="color: var(--primary);"></i> Categorie</h2>
+    <div class="category-grid">
+      <div class="category-card <%= selectedCategory === 'all' ? 'active' : '' %>" onclick="window.location.href='/'" style="<%= selectedCategory === 'all' ? 'border-color: var(--primary); background: var(--bg-blue);' : '' %>">
+        <div class="category-info">
+          <h3>Tutti i Prodotti</h3>
+          <p>Esplora il catalogo</p>
+        </div>
+        <div class="category-icon" style="<%= selectedCategory === 'all' ? 'background: var(--primary); color: white;' : '' %>">
+          <i class="fa-solid fa-border-all"></i>
+        </div>
+      </div>
+      <% categories.forEach(cat => { %>
+        <div class="category-card <%= selectedCategory == cat.id ? 'active' : '' %>" onclick="window.location.href='/?category=<%= cat.id %>'" style="<%= selectedCategory == cat.id ? 'border-color: var(--primary); background: var(--bg-blue);' : '' %>">
+          <div class="category-info">
+            <h3><%= cat.name %></h3>
+            <p>Vedi prodotti</p>
+          </div>
+          <div class="category-icon" style="<%= selectedCategory == cat.id ? 'background: var(--primary); color: white;' : '' %>">
+            <% if (cat.name.toLowerCase().includes('abbigliamento') || cat.name.toLowerCase().includes('shirt')) { %>
+              <i class="fa-solid fa-shirt"></i>
+            <% } else if (cat.name.toLowerCase().includes('elettronica')) { %>
+              <i class="fa-solid fa-laptop"></i>
+            <% } else { %>
+              <i class="fa-solid fa-gem"></i>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <!-- Products Section -->
+  <section class="products-section" style="margin-bottom: 60px;">
+    <h2 class="section-title"><i class="fa-solid fa-shirt" style="color: var(--primary);"></i> Prodotti in Evidenza</h2>
+    
+    <% if (products && products.length > 0) { %>
+      <div class="products-grid">
+        <% products.forEach(product => { %>
+          <div class="product-card">
+            <% if (product.discount > 0) { %>
+              <div class="discount-badge">-<%= Math.round((product.discount / product.price) * 100) %>%</div>
+            <% } %>
+            <% if (product.is_featured) { %>
+              <div class="featured-badge" style="<%= product.discount > 0 ? 'top: 42px;' : '' %>">Evidenza</div>
+            <% } %>
+            
+            <div class="product-image-container" onclick="window.location.href='/product/<%= product.product_url %>'" style="cursor: pointer;">
+              <% const primaryImage = product.images && product.images.length > 0 ? product.images[0] : 'https://placehold.co/400x400/e2e8f0/0f172a?text=No+Image'; %>
+              <img src="<%= primaryImage %>" alt="<%= product.name %>">
+            </div>
+
+            <!-- Favorite Button -->
+            <button class="fav-btn <%= product.is_favorite ? 'active' : '' %>" onclick="toggleFavorite(<%= product.id %>, this)">
+              <i class="<%= product.is_favorite ? 'fa-solid' : 'fa-regular' %> fa-heart"></i>
+            </button>
+
+            <div class="product-details-summary">
+              <span class="product-category-label"><%= product.category_name %></span>
+              <a href="/product/<%= product.product_url %>" class="product-title"><%= product.name %></a>
+              
+              <div class="product-rating">
+                <% const rating = parseFloat(product.avg_rating || 0); %>
+                <% for (let i = 1; i <= 5; i++) { %>
+                  <i class="<%= i <= Math.round(rating) ? 'fa-solid' : 'fa-regular' %> fa-star"></i>
+                <% } %>
+                <span>(<%= product.review_count || 0 %>)</span>
+              </div>
+
+              <div class="price-row">
+                <div class="product-price-box">
+                  <% if (product.discount > 0) { %>
+                    <span class="original-price">€<%= parseFloat(product.price).toFixed(2) %></span>
+                    <span class="current-price">€<%= (parseFloat(product.price) - parseFloat(product.discount)).toFixed(2) %></span>
+                  <% } else { %>
+                    <span class="current-price">€<%= parseFloat(product.price).toFixed(2) %></span>
+                  <% } %>
+                </div>
+                
+                <div class="action-buttons">
+                  <!-- Quick View Button -->
+                  <a href="/product/<%= product.product_url %>" class="card-btn" title="Dettagli Prodotto">
+                    <i class="fa-solid fa-eye"></i>
+                  </a>
+                  <!-- Add to Cart Button -->
+                  <% 
+                    const salePrice = product.price - product.discount;
+                    const cleanImage = primaryImage.replace(/'/g, "\\'");
+                    const cleanName = product.name.replace(/'/g, "\\'");
+                  %>
+                  <button class="card-btn" onclick="addToCart(<%= product.id %>, '<%= cleanName %>', '<%= salePrice %>', '<%= cleanImage %>')" title="Aggiungi al carrello" style="background-color: var(--primary); color: white; border-color: var(--primary);">
+                    <i class="fa-solid fa-cart-plus"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div style="text-align: center; padding: 80px 0; background: var(--white); border-radius: var(--radius-md); border:1px solid var(--border-light); box-shadow: var(--shadow-sm);">
+        <i class="fa-solid fa-magnifying-glass" style="font-size: 48px; color: var(--text-gray); margin-bottom: 16px; opacity:0.5;"></i>
+        <h3 style="font-weight: 700; margin-bottom: 8px;">Nessun prodotto trovato</h3>
+        <p style="color: var(--text-gray);">Prova a cambiare i filtri o la query di ricerca.</p>
+        <a href="/" class="slide-btn" style="margin-top: 20px; font-size:14px;">Mostra tutti i prodotti</a>
+      </div>
+    <% } %>
+  </section>
+
+</main>
+
+<%- include('partials/footer') %>
